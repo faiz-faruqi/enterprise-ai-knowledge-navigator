@@ -1,0 +1,159 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ekn-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-knowledge_navigator}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ekn-network
+
+  # Weaviate Vector Database
+  weaviate:
+    image: semitechnologies/weaviate:1.24.0
+    container_name: ekn-weaviate
+    ports:
+      - "8080:8080"
+      - "50051:50051"
+    environment:
+      QUERY_DEFAULTS_LIMIT: 100
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
+      PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
+      DEFAULT_VECTORIZER_MODULE: 'none'
+    volumes:
+      - weaviate_data:/var/lib/weaviate
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/v1/.well-known/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ekn-network
+
+  # Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ekn-backend
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: ${PORT:-3006}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-liquid/lfm-2.5-1.2b-instruct:free}
+      VECTOR_DB_TYPE: ${VECTOR_DB_TYPE:-weaviate}
+      WEAVIATE_URL: http://weaviate:8080
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-knowledge_navigator}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      GITHUB_MCP_URL: http://github-mcp:3002
+      CONFLUENCE_MCP_URL: http://confluence-mcp:3003
+      JIRA_MCP_URL: http://jira-mcp:3004
+    ports:
+      - "9000:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      weaviate:
+        condition: service_started
+    volumes:
+      - ./backend/src:/app/src
+      - ./data:/app/data
+    networks:
+      - ekn-network
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:9000}
+    container_name: ekn-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:9000
+      NODE_ENV: ${NODE_ENV:-development}
+      NODE_OPTIONS: --dns-result-order=ipv4first
+      HOST: 0.0.0.0
+    ports:
+      - "4200:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/src:/app/src
+    networks:
+      - ekn-network
+
+  # GitHub MCP Server
+  github-mcp:
+    build:
+      context: ./mcp-servers/github-mcp
+      dockerfile: Dockerfile
+    container_name: ekn-github-mcp
+    environment:
+      PORT: 3002
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./mcp-servers/github-mcp/mock-data:/app/mock-data
+    networks:
+      - ekn-network
+
+  # Confluence MCP Server
+  confluence-mcp:
+    build:
+      context: ./mcp-servers/confluence-mcp
+      dockerfile: Dockerfile
+    container_name: ekn-confluence-mcp
+    environment:
+      PORT: 3003
+      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN:-}
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./mcp-servers/confluence-mcp/mock-data:/app/mock-data
+    networks:
+      - ekn-network
+
+  # Jira MCP Server
+  jira-mcp:
+    build:
+      context: ./mcp-servers/jira-mcp
+      dockerfile: Dockerfile
+    container_name: ekn-jira-mcp
+    environment:
+      PORT: 3004
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+    ports:
+      - "3004:3004"
+    volumes:
+      - ./mcp-servers/jira-mcp/mock-data:/app/mock-data
+    networks:
+      - ekn-network
+
+volumes:
+  postgres_data:
+  weaviate_data:
+
+networks:
+  ekn-network:
+    driver: bridge

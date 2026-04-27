@@ -1,0 +1,46 @@
+{
+  "name": "enterprise-knowledge-navigator",
+  "version": "0.1.0",
+  "description": "RAG + MCP-powered knowledge system for enterprise architects",
+  "private": true,
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:*",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:mcp": "cd mcp-servers && npm run dev",
+    "build": "npm-run-all build:*",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && npm run build",
+    "test": "npm-run-all test:*",
+    "test:frontend": "cd frontend && npm run test",
+    "test:backend": "cd backend && npm run test",
+    "seed:data": "cd backend && npm run seed",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "setup": "bash scripts/setup.sh"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "mcp-servers"
+  ],
+  "devDependencies": {
+    "npm-run-all": "^4.1.5"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "architecture",
+    "decision-records",
+    "rag",
+    "mcp",
+    "knowledge-management",
+    "ai",
+    "llm"
+  ],
+  "author": "Faiz",
+  "license": "MIT"
+}
