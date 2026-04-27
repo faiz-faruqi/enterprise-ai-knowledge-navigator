@@ -469,9 +469,9 @@ MIT License - Feel free to use this as inspiration for your projects
 
 **Faiz** - Enterprise Architecture & AI/ML Enthusiast
 
-- Portfolio: [yourwebsite.com](https://yourwebsite.com)
-- GitHub: [@yourusername](https://github.com/yourusername)
-- LinkedIn: [Your Profile](https://linkedin.com/in/yourprofile)
+- Portfolio: [yourwebsite.com](https://faizfaruqi.com)
+- GitHub: [@yourusername](https://github.com/faiz-faruqi)
+- LinkedIn: [Your Profile](https://linkedin.com/in/faizfaruqi)
 
 ---
 
@@ -491,12 +491,4 @@ For questions or issues:
 - Check existing documentation in `/docs`
 - Review demo scenarios in [DEMO-SCENARIOS.md](./docs/DEMO-SCENARIOS.md)
 
----
 
-<div align="center">
-
-### ⭐ If you find this project useful, please consider starring it!
-
-Built with ❤️ for enterprise architects
-
-</div>
