@@ -12,6 +12,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "seed": "tsx src/scripts/seed-vector-db.ts",
+    "test:hybrid": "tsx src/scripts/test-hybrid-search.ts",
     "seed:old": "tsx src/scripts/seed-data.ts",
     "migrate": "tsx src/scripts/migrate.ts"
   },

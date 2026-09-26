@@ -11,7 +11,10 @@ export interface Document {
 
 export interface SearchResult extends Document {
   _additional: {
-    certainty: number;
+    // Weaviate returns hybrid/BM25 _additional.score as a string, unlike
+    // nearVector's numeric certainty/distance.
+    score: string;
+    explainScore?: string;
   };
 }
 
@@ -77,7 +80,11 @@ export class VectorStoreService {
       .do();
   }
 
-  async search(query: string, limit: number = 5): Promise<SearchResult[]> {
+  /**
+   * Hybrid search: blends BM25 keyword matching with vector similarity.
+   * alpha = 0 -> pure keyword (BM25), alpha = 1 -> pure vector, 0.5 -> even blend.
+   */
+  async search(query: string, limit: number = 5, alpha: number = 0.5): Promise<SearchResult[]> {
     if (!this.client) throw new Error('Client not initialized');
 
     const vector = await generateEmbedding(query);
@@ -85,9 +92,14 @@ export class VectorStoreService {
     const result = await this.client.graphql
       .get()
       .withClassName(this.className)
-      .withNearVector({ vector, certainty: 0.5 })
+      .withHybrid({
+        query,
+        vector,
+        alpha,
+        properties: ['title', 'content'],
+      })
       .withLimit(limit)
-      .withFields('title content source type tags _additional { certainty }')
+      .withFields('title content source type tags _additional { score explainScore }')
       .do();
 
     return (result.data.Get[this.className] || []) as SearchResult[];

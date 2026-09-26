@@ -85,7 +85,7 @@ export class RAGService {
         content: this.truncateContent(doc.content, 200),
         source: doc.source,
         type: doc.type,
-        relevance: doc._additional.certainty,
+        relevance: parseFloat(doc._additional.score),
       })),
       metadata: {
         documentsFound: documents.length,
@@ -100,7 +100,7 @@ export class RAGService {
       .map((doc, i) => {
         return `[Document ${i + 1}] ${doc.title}
 Type: ${doc.type.toUpperCase()}
-Relevance: ${(doc._additional.certainty * 100).toFixed(1)}%
+Relevance: ${(parseFloat(doc._additional.score) * 100).toFixed(1)}%
 
 ${doc.content}
 
